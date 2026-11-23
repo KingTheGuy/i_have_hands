@@ -16,7 +16,10 @@ core.register_chatcommand("dropinv",{
   func = function(player_name, param)
     local player_ref = core.get_player_by_name(player_name)
     local pos = player_ref:get_pos()
-    local new_pos = {x=math.floor(pos.x+0.5),y=math.floor(pos.y+0.5),z=math.floor(pos.z+0.5)}
+    for _, value in pairs(pos) do
+      value = math.floor(value+0.5)
+    end
+    local new_pos = vector.new(pos.x,pos.y,pos.z)
     local pointed_thing = {type="node",under=new_pos,above=new_pos}
     core.log("dropping now..")
     I_have_hands.putDownInv(player_name,pointed_thing)

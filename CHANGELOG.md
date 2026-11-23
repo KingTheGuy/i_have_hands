@@ -1,5 +1,13 @@
 # CHANGELOG
 
+### 1.11.2:
+
+changelog:
+
+bugfix:
+
+- invalid placement should no longer crash
+
 ### 1.11.1:
 
 changelog:

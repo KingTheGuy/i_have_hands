@@ -42,6 +42,10 @@
 
 **note**: function place_node() seems to be broken, use item_place_node()
 
+- [x] #BUG trying to dropinv where there is no empty space will cause a crash
+  - could just prevent the drop
+  - or could look for the closest empty spot
+
 - [ ] add support for x_player_api
 
 - [ ] #BUG SAVING/LOADING; there may be an issue if the inv has USERDATA

@@ -276,15 +276,16 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
   ---make sure node can be placed down
   local node_in_pos = core.get_node(pointed_thing.above)
   local node_in_pos_def = core.registered_nodes[node_in_pos.name]
+
+  --- make sure spot is valid placement
   if node_in_pos_def.buildable_to then
-    ---FIXME: why is the new_drop_pos not gettng the correct node??
+    -- good to go
   elseif node_in_pos.name ~= "air" then
     ---lets try the spot above, specificly when above & under are the same
     --- mainly for when the player is forced to drop the inv
     local new_drop_pos = pointed_thing.under
     if pointed_thing.above == pointed_thing.under then
-      new_drop_pos = { pointed_thing.above.x, pointed_thing.above.y + 1, pointed_thing.above.z }
-      -- core.log("drop pos: " .. dump(new_drop_pos))
+      new_drop_pos = vector.new(pointed_thing.above.x, pointed_thing.above.y + 1, pointed_thing.above.z)
       node_in_pos = core.get_node(new_drop_pos)
       ---set pointed_thing again
       pointed_thing = { type = "node", under = new_drop_pos, above = new_drop_pos }
@@ -605,6 +606,9 @@ core.register_globalstep(function(dtime)
       --- drop inv/node if wield item is not hand
       if p_data.inv ~= nil then
         local p_pos = player:get_pos()
+        for _, value in pairs(p_pos) do
+          value = math.floor(value+0.5)
+        end
         local drop_pos = { type = "node", under = p_pos, above = p_pos }
         I_have_hands.putDownInv(p_name, drop_pos)
       end

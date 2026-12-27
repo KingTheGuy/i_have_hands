@@ -283,7 +283,7 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
     --- mainly for when the player is forced to drop the inv
     local new_drop_pos = pointed_thing.under
     if pointed_thing.above == pointed_thing.under then
-      new_drop_pos = { pointed_thing.above.x, pointed_thing.above.y + 1, pointed_thing.above.z }
+      new_drop_pos = { x = pointed_thing.above.x, y = pointed_thing.above.y + 1, z = pointed_thing.above.z }
       -- core.log("drop pos: " .. dump(new_drop_pos))
       node_in_pos = core.get_node(new_drop_pos)
       ---set pointed_thing again

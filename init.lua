@@ -61,6 +61,10 @@ local function getPlayerData(player_name)
 end
 
 local function isBlacklisted(pos)
+  --- unknown nodes (e.g. from a disabled mod) could not be placed down again
+  if core.registered_nodes[core.get_node(pos).name] == nil then
+    return true
+  end
   for _, v in ipairs(blacklist) do
     -- if core.get_node(pos).name == v then
     --   return true
@@ -154,7 +158,8 @@ function I_have_hands.carry_entity(pos, p_ref, p_data, pickup)
     local node_def = core.registered_nodes[node_item]
 
     ---NOTE(COMPAT): voxelibre chests
-    if node_def.mod_origin == "mcl_chests" then
+    --- node_def is nil if the mod of the carried node has been disabled
+    if node_def ~= nil and node_def.mod_origin == "mcl_chests" then
       if node_def.drop ~= "" then
         node_item = node_def.drop
       end
@@ -277,8 +282,8 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
   local node_in_pos = core.get_node(pointed_thing.above)
   local node_in_pos_def = core.registered_nodes[node_in_pos.name]
 
-  --- make sure spot is valid placement
-  if node_in_pos_def.buildable_to then
+  --- make sure spot is valid placement (the definition of unknown nodes is nil)
+  if node_in_pos_def ~= nil and node_in_pos_def.buildable_to then
     -- good to go
   elseif node_in_pos.name ~= "air" then
     ---lets try the spot above, specificly when above & under are the same
@@ -291,7 +296,7 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
       pointed_thing = { type = "node", under = new_drop_pos, above = new_drop_pos }
       node_in_pos_def = core.registered_nodes[node_in_pos.name]
     end
-    if node_in_pos_def.buildable_to then
+    if node_in_pos_def ~= nil and node_in_pos_def.buildable_to then
       --- ok good to go
     elseif node_in_pos.name ~= "air" then
       return
@@ -311,6 +316,11 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
     return
   end
   local stack, placed_pos = core.item_place_node(ItemStack(p_data.node.name), p_ref, pointed_thing)
+
+  --- not placed, e.g. because the mod of the carried node has been disabled, so keep carrying it
+  if placed_pos == nil then
+    return
+  end
 
   -- core.set_node(pos, { name = p_data.node.name, param1 = p_data.node.param1, param2 = p_data.node.param2 })
 

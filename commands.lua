@@ -28,7 +28,7 @@ core.register_chatcommand("dropinv",{
 
 --- formspec
 core.register_chatcommand("ihh", {
-  params = "[ help | allow_all ]",
+  params = "[ help | allow_all [ true | false ] ]",
   description = "global settings for i_have_hands mod",
   privs = {ihh_global=true},
   func = function(name, param)
@@ -43,8 +43,11 @@ core.register_chatcommand("ihh", {
     elseif fields[1] == "allow_all" then
       if fields[2] == nil then
         I_have_hands.allow_all = not I_have_hands.allow_all
+      elseif fields[2] == "true" or fields[2] == "false" then
+        I_have_hands.allow_all = fields[2] == "true"
       else
-        I_have_hands.allow_all = fields[2]
+        core.chat_send_player(name, core.colorize("YELLOW", msg .. "usage: /ihh allow_all [ true | false ]"))
+        return
       end
       if I_have_hands.allow_all == true then
         msg = msg .. "You can pickup just about every block/node"

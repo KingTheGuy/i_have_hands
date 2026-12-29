@@ -375,6 +375,37 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
   Data.save_data()
 end
 
+---if the carried node is unknown (its mod has been disabled), it can not be placed down,
+---so drop its contents as items and remove the node itself
+---@param p_name string
+---@return boolean dropped false if the player does not carry an unknown node
+function I_have_hands.dropUnknownNode(p_name)
+  local p_data = getPlayerData(p_name)
+  if p_data.node == nil or core.registered_nodes[p_data.node.name] ~= nil then
+    return false
+  end
+
+  local p_ref = core.get_player_by_name(p_name)
+  local pos = p_ref:get_pos()
+  for _, list in pairs(p_data.inv.inventory) do
+    for _, item in pairs(list) do
+      local stack = ItemStack(item)
+      if not stack:is_empty() then
+        --- core.add_item would silently discard unknown items
+        core.spawn_item(pos, stack)
+      end
+    end
+  end
+
+  I_have_hands.carry_entity(pos, p_ref, p_data, false)
+  p_data.node = nil
+  p_data.node_timer = nil
+  p_data.inv = nil
+  p_data.held = false
+  Data.save_data()
+  return true
+end
+
 -- core.register_on_leaveplayer(function(player_ref, timed_out)
 --   local p_name = player_ref:get_player_name()
 --   local p_data = getPlayerData(p_name)
@@ -595,6 +626,10 @@ core.register_globalstep(function(dtime)
     ---make sure the player has the carry entity when they join
     if p_data.node ~= nil and p_data.held == nil then
       I_have_hands.carry_entity(player:get_pos(), player, p_data, true)
+      if core.registered_nodes[p_data.node.name] == nil then
+        core.chat_send_player(p_name, core.colorize("YELLOW",
+          "[ihh] The mod of the node you are carrying is disabled. Enable the mod again or use /dropinv to drop its contents."))
+      end
     end
 
     --- for picking up the player's reach is shorter

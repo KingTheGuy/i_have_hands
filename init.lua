@@ -61,6 +61,10 @@ local function getPlayerData(player_name)
 end
 
 local function isBlacklisted(pos)
+  --- unknown nodes (e.g. from a disabled mod) could not be placed down again
+  if core.registered_nodes[core.get_node(pos).name] == nil then
+    return true
+  end
   for _, v in ipairs(blacklist) do
     -- if core.get_node(pos).name == v then
     --   return true
@@ -154,7 +158,8 @@ function I_have_hands.carry_entity(pos, p_ref, p_data, pickup)
     local node_def = core.registered_nodes[node_item]
 
     ---NOTE(COMPAT): voxelibre chests
-    if node_def.mod_origin == "mcl_chests" then
+    --- node_def is nil if the mod of the carried node has been disabled
+    if node_def ~= nil and node_def.mod_origin == "mcl_chests" then
       if node_def.drop ~= "" then
         node_item = node_def.drop
       end
@@ -277,8 +282,8 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
   local node_in_pos = core.get_node(pointed_thing.above)
   local node_in_pos_def = core.registered_nodes[node_in_pos.name]
 
-  --- make sure spot is valid placement
-  if node_in_pos_def.buildable_to then
+  --- make sure spot is valid placement (the definition of unknown nodes is nil)
+  if node_in_pos_def ~= nil and node_in_pos_def.buildable_to then
     -- good to go
   elseif node_in_pos.name ~= "air" then
     ---lets try the spot above, specificly when above & under are the same
@@ -291,7 +296,7 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
       pointed_thing = { type = "node", under = new_drop_pos, above = new_drop_pos }
       node_in_pos_def = core.registered_nodes[node_in_pos.name]
     end
-    if node_in_pos_def.buildable_to then
+    if node_in_pos_def ~= nil and node_in_pos_def.buildable_to then
       --- ok good to go
     elseif node_in_pos.name ~= "air" then
       return
@@ -311,6 +316,11 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
     return
   end
   local stack, placed_pos = core.item_place_node(ItemStack(p_data.node.name), p_ref, pointed_thing)
+
+  --- not placed, e.g. because the mod of the carried node has been disabled, so keep carrying it
+  if placed_pos == nil then
+    return
+  end
 
   -- core.set_node(pos, { name = p_data.node.name, param1 = p_data.node.param1, param2 = p_data.node.param2 })
 
@@ -363,6 +373,37 @@ function I_have_hands.putDownInv(p_name, pointed_thing)
   p_data.inv = nil -- clear it
   p_data.held = false
   Data.save_data()
+end
+
+---if the carried node is unknown (its mod has been disabled), it can not be placed down,
+---so drop its contents as items and remove the node itself
+---@param p_name string
+---@return boolean dropped false if the player does not carry an unknown node
+function I_have_hands.dropUnknownNode(p_name)
+  local p_data = getPlayerData(p_name)
+  if p_data.node == nil or core.registered_nodes[p_data.node.name] ~= nil then
+    return false
+  end
+
+  local p_ref = core.get_player_by_name(p_name)
+  local pos = p_ref:get_pos()
+  for _, list in pairs(p_data.inv.inventory) do
+    for _, item in pairs(list) do
+      local stack = ItemStack(item)
+      if not stack:is_empty() then
+        --- core.add_item would silently discard unknown items
+        core.spawn_item(pos, stack)
+      end
+    end
+  end
+
+  I_have_hands.carry_entity(pos, p_ref, p_data, false)
+  p_data.node = nil
+  p_data.node_timer = nil
+  p_data.inv = nil
+  p_data.held = false
+  Data.save_data()
+  return true
 end
 
 -- core.register_on_leaveplayer(function(player_ref, timed_out)
@@ -585,6 +626,10 @@ core.register_globalstep(function(dtime)
     ---make sure the player has the carry entity when they join
     if p_data.node ~= nil and p_data.held == nil then
       I_have_hands.carry_entity(player:get_pos(), player, p_data, true)
+      if core.registered_nodes[p_data.node.name] == nil then
+        core.chat_send_player(p_name, core.colorize("YELLOW",
+          "[ihh] The mod of the node you are carrying is disabled. Enable the mod again or use /dropinv to drop its contents."))
+      end
     end
 
     --- for picking up the player's reach is shorter

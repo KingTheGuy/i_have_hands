@@ -14,6 +14,9 @@ core.register_chatcommand("dropinv",{
   -- Required privileges to run. See `core.check_player_privs()` for
   -- the format and see [Privileges] for an overview of privileges.
   func = function(player_name, param)
+    if I_have_hands.dropUnknownNode(player_name) then
+      return
+    end
     local player_ref = core.get_player_by_name(player_name)
     local pos = player_ref:get_pos()
     for _, value in pairs(pos) do

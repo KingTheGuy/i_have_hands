@@ -235,6 +235,12 @@ function I_have_hands.pickupInv(p_name, pointed_thing)
     return
   end
 
+  ---NOTE(COMPAT): voxelibre & mineclonia, half of a double chest becomes a small chest,
+  --- so that the game makes it visible and connects it to a neighboring chest when it is put down
+  if core.get_item_group(node.name, "double_chest") > 0 then
+    node.name = node.name:gsub("_left$", "_small"):gsub("_right$", "_small")
+  end
+
   -- local node_def = core.registered_nodes[node.name]
   p_data.node = node
   p_data.inv = meta:to_table()
